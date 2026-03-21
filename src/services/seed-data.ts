@@ -1,4 +1,4 @@
-import type { AppSnapshot, Post, User } from "@/domain/models";
+import type { AppSnapshot, Post, Relay, User } from "@/domain/models";
 
 const seedUsers: User[] = [
   {
@@ -101,15 +101,34 @@ const seedPosts: Post[] = [
   },
 ];
 
+const seedRelays: Relay[] = [
+  {
+    id: "900001",
+    userId: "100001",
+    userHandle: "777:204",
+    postId: "700002",
+    createdAt: "2026-03-20T07:04:00.000Z",
+  },
+  {
+    id: "900002",
+    userId: "100003",
+    userHandle: "210:077",
+    postId: "700001",
+    createdAt: "2026-03-20T07:11:00.000Z",
+  },
+];
+
 export function buildSeedSnapshot(): AppSnapshot {
   // Seed data keeps the prototype useful immediately while the persistence
   // interface stays swappable for a real API or native storage later.
   return {
-    version: 1,
+    version: 2,
     users: seedUsers.map((user) => ({ ...user })),
     posts: seedPosts.map((post) => ({ ...post })),
+    relays: seedRelays.map((relay) => ({ ...relay })),
     sessionUserId: null,
     nextUserSerial: 100004,
     nextPostSerial: 700105,
+    nextRelaySerial: 900003,
   };
 }

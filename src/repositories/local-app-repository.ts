@@ -42,7 +42,7 @@ function normalizeSnapshot(snapshot: Partial<AppSnapshot>): AppSnapshot {
   const seedSnapshot = buildSeedSnapshot();
 
   return {
-    version: typeof snapshot.version === "number" ? snapshot.version : 1,
+    version: typeof snapshot.version === "number" ? snapshot.version : 2,
     users: Array.isArray(snapshot.users) ? snapshot.users : seedSnapshot.users,
     posts: Array.isArray(snapshot.posts)
       ? snapshot.posts.map((post) => ({
@@ -50,6 +50,13 @@ function normalizeSnapshot(snapshot: Partial<AppSnapshot>): AppSnapshot {
           depth: typeof post.depth === "number" ? post.depth : 0,
         }))
       : seedSnapshot.posts,
+    relays: Array.isArray(snapshot.relays)
+      ? snapshot.relays.map((relay) => ({
+          ...relay,
+          userHandle:
+            typeof relay.userHandle === "string" ? relay.userHandle : "0:0",
+        }))
+      : seedSnapshot.relays,
     sessionUserId:
       typeof snapshot.sessionUserId === "string" || snapshot.sessionUserId === null
         ? snapshot.sessionUserId
@@ -62,5 +69,9 @@ function normalizeSnapshot(snapshot: Partial<AppSnapshot>): AppSnapshot {
       typeof snapshot.nextPostSerial === "number"
         ? snapshot.nextPostSerial
         : seedSnapshot.nextPostSerial,
+    nextRelaySerial:
+      typeof snapshot.nextRelaySerial === "number"
+        ? snapshot.nextRelaySerial
+        : seedSnapshot.nextRelaySerial,
   };
 }

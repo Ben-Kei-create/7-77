@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AppIcon, type AppIconName } from "@/components/app-icon";
+import { AvatarDot } from "@/components/avatar-dot";
 import { buildMathPreview, ValidationBadge } from "@/components/validation-badge";
 import { padNumericValue } from "@/services/time-format";
 import {
@@ -14,6 +15,7 @@ interface ComposerProps {
   submitIcon: AppIconName;
   onSubmit: (content: string) => Promise<void>;
   disabled?: boolean;
+  avatarSeed: string;
   targetHandle?: string | null;
   onClearTarget?: (() => void) | undefined;
 }
@@ -22,6 +24,7 @@ export function Composer({
   submitIcon,
   onSubmit,
   disabled = false,
+  avatarSeed,
   targetHandle,
   onClearTarget,
 }: ComposerProps) {
@@ -131,63 +134,69 @@ export function Composer({
 
   return (
     <form className="composer-panel panel numeric-ui" onSubmit={handleSubmit}>
-      {targetHandle ? (
-        <div className="composer-target-row">
-          <span className="mini-code">{targetHandle}</span>
-          {onClearTarget ? (
-            <button
-              type="button"
-              className="symbol-button"
-              onClick={onClearTarget}
-              aria-label="Reset reply target"
-            >
-              <AppIcon name="close" />
-            </button>
+      <div className="composer-shell">
+        <AvatarDot seed={avatarSeed} />
+
+        <div className="composer-column">
+          {targetHandle ? (
+            <div className="composer-target-row">
+              <span className="mini-code">{targetHandle}</span>
+              {onClearTarget ? (
+                <button
+                  type="button"
+                  className="symbol-button"
+                  onClick={onClearTarget}
+                  aria-label="Reset reply target"
+                >
+                  <AppIcon name="close" />
+                </button>
+              ) : null}
+            </div>
           ) : null}
+
+          <textarea
+            ref={textareaRef}
+            className="composer-input numeric-ui"
+            aria-label="Compose a number-world post"
+            placeholder="7:77"
+            inputMode="numeric"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            rows={3}
+            value={content}
+            onBeforeInput={handleBeforeInput}
+            onPaste={handlePaste}
+            onChange={(event) => {
+              updateContent(
+                sanitizeNumberLanguageCharacters(event.target.value, {
+                  maxLength: NUMBER_WORLD_MAX_LENGTH,
+                }),
+              );
+            }}
+          />
+
+          <div className="composer-meta">
+            <ValidationBadge validation={validation} />
+
+            {mathPreview ? <span className="mini-code">{mathPreview}</span> : null}
+
+            {serviceRejected ? <span className="mini-code">0/0</span> : null}
+
+            <span className="mini-code">
+              {padNumericValue(content.length)}/{NUMBER_WORLD_MAX_LENGTH}
+            </span>
+
+            <button
+              type="submit"
+              className="symbol-button"
+              disabled={!validation.valid || disabled}
+              aria-label="Submit number-world post"
+            >
+              <AppIcon name={submitIcon} />
+            </button>
+          </div>
         </div>
-      ) : null}
-
-      <textarea
-        ref={textareaRef}
-        className="composer-input numeric-ui"
-        aria-label="Compose a number-world post"
-        placeholder="7:77"
-        inputMode="numeric"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        rows={4}
-        value={content}
-        onBeforeInput={handleBeforeInput}
-        onPaste={handlePaste}
-        onChange={(event) => {
-          updateContent(
-            sanitizeNumberLanguageCharacters(event.target.value, {
-              maxLength: NUMBER_WORLD_MAX_LENGTH,
-            }),
-          );
-        }}
-      />
-
-      <div className="composer-meta">
-        <ValidationBadge validation={validation} />
-
-        {mathPreview ? <span className="mini-code">{mathPreview}</span> : null}
-
-        {serviceRejected ? <span className="mini-code">0/0</span> : null}
-
-        <span className="mini-code">
-          {padNumericValue(content.length)}/{NUMBER_WORLD_MAX_LENGTH}
-        </span>
-
-        <button
-          type="submit"
-          className="symbol-button"
-          disabled={!validation.valid || disabled}
-          aria-label="Submit number-world post"
-        >
-          <AppIcon name={submitIcon} />
-        </button>
       </div>
     </form>
   );

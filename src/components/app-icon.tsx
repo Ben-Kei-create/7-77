@@ -5,6 +5,7 @@ export type AppIconName =
   | "back"
   | "open"
   | "reply"
+  | "relay"
   | "close"
   | "posts"
   | "replies";
@@ -76,6 +77,15 @@ function renderPath(name: AppIconName) {
         <>
           <path d="M9 8 4 12l5 4" />
           <path d="M4 12h8.5a5.5 5.5 0 0 1 5.5 5.5V19" />
+        </>
+      );
+    case "relay":
+      return (
+        <>
+          <path d="M7 7h9l-2.8-2.8" />
+          <path d="M17 7 14.2 4.2" />
+          <path d="M17 17H8l2.8 2.8" />
+          <path d="M7 17 9.8 19.8" />
         </>
       );
     case "close":

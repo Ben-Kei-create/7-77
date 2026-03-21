@@ -5,7 +5,6 @@ import {
   startTransition,
   useContext,
   useEffect,
-  useEffectEvent,
   useState,
 } from "react";
 import type { AppSnapshot, User } from "@/domain/models";
@@ -21,10 +20,18 @@ interface PrototypeAppContextValue {
   isMutating: boolean;
   register: (email: string, password: string) => Promise<void>;
   createPost: (content: string, parentPostId?: string) => Promise<void>;
+  toggleRelay: (postId: string) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
 const PrototypeAppContext = createContext<PrototypeAppContextValue | null>(null);
+const BOOT_SPLASH_MIN_MS = 820;
+
+function delay(ms: number) {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
 
 export function PrototypeAppProvider({
   children,
@@ -41,18 +48,31 @@ export function PrototypeAppProvider({
   const [isReady, setIsReady] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
 
-  const syncSnapshot = useEffectEvent(async () => {
-    const nextSnapshot = await service.loadState();
-
-    startTransition(() => {
-      setSnapshot(nextSnapshot);
-      setIsReady(true);
-    });
-  });
-
   useEffect(() => {
-    void syncSnapshot();
-  }, []);
+    let isMounted = true;
+
+    async function initialize() {
+      const [nextSnapshot] = await Promise.all([
+        service.loadState(),
+        delay(BOOT_SPLASH_MIN_MS),
+      ]);
+
+      if (!isMounted) {
+        return;
+      }
+
+      startTransition(() => {
+        setSnapshot(nextSnapshot);
+        setIsReady(true);
+      });
+    }
+
+    void initialize();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [service]);
 
   async function commit(task: () => Promise<AppSnapshot>) {
     setIsMutating(true);
@@ -91,6 +111,13 @@ export function PrototypeAppProvider({
           await commit(() =>
             service.createPost(currentUser.id, content, parentPostId),
           );
+        },
+        toggleRelay: async (postId: string) => {
+          if (!currentUser) {
+            throw new Error("Missing current user.");
+          }
+
+          await commit(() => service.toggleRelay(currentUser.id, postId));
         },
         refresh: async () => {
           await commit(() => service.loadState());

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSplash } from "@/components/loading-splash";
 import { FeedScreen } from "@/screens/feed-screen";
 import { RegistrationScreen } from "@/screens/registration-screen";
 import { usePrototypeApp } from "@/state/prototype-app-context";
@@ -8,7 +9,7 @@ export function HomeScreen() {
   const { currentUser, isReady } = usePrototypeApp();
 
   if (!isReady) {
-    return <main className="loading-screen numeric-ui">7/7/7</main>;
+    return <LoadingSplash />;
   }
 
   if (!currentUser) {

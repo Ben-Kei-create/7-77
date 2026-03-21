@@ -1,5 +1,6 @@
 export type UserId = string;
 export type PostId = string;
+export type RelayId = string;
 export type ISODateTimeString = string;
 
 export interface User {
@@ -23,16 +24,27 @@ export interface Post {
   depth: number;
 }
 
+export interface Relay {
+  id: RelayId;
+  userId: UserId;
+  userHandle: string;
+  postId: PostId;
+  createdAt: ISODateTimeString;
+}
+
 export interface ProfileStats {
   postCount: number;
   replyCount: number;
+  relayCount: number;
 }
 
 export interface AppSnapshot {
   version: number;
   users: User[];
   posts: Post[];
+  relays: Relay[];
   sessionUserId: UserId | null;
   nextUserSerial: number;
   nextPostSerial: number;
+  nextRelaySerial: number;
 }

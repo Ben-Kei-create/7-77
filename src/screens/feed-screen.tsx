@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { AppIcon } from "@/components/app-icon";
-import { AvatarDot } from "@/components/avatar-dot";
 import { Composer } from "@/components/composer";
 import { PostCard } from "@/components/post-card";
+import { WorldRail } from "@/components/world-rail";
+import { WorldSidebar } from "@/components/world-sidebar";
 import { usePrototypeApp } from "@/state/prototype-app-context";
-import { selectRootPosts } from "@/services/app-selectors";
-import { formatNumberWorldTimestamp } from "@/services/time-format";
+import {
+  selectProfileStats,
+  selectRelayState,
+  selectRootPosts,
+} from "@/services/app-selectors";
+import { padNumericValue } from "@/services/time-format";
 
 export function FeedScreen() {
-  const { snapshot, currentUser, createPost, refresh, isMutating } =
+  const { snapshot, currentUser, createPost, refresh, isMutating, toggleRelay } =
     usePrototypeApp();
 
   if (!snapshot || !currentUser) {
@@ -18,54 +22,51 @@ export function FeedScreen() {
   }
 
   const rootPosts = selectRootPosts(snapshot);
+  const profileStats = selectProfileStats(snapshot, currentUser.id);
 
   return (
     <main className="world-shell numeric-ui">
-      <header className="world-header panel">
-        <Link href="/" className="brand-mark">
-          7:77
-        </Link>
+      <WorldSidebar
+        avatarSeed={currentUser.avatarSeed}
+        currentHandle={currentUser.numericHandle}
+        onRefresh={() => void refresh()}
+      />
 
-        <div className="world-header-right">
-          <span className="mini-code">{currentUser.numericHandle}</span>
-
-          <button
-            type="button"
-            className="symbol-button"
-            onClick={() => void refresh()}
-            aria-label="Refresh feed"
-          >
-            <AppIcon name="refresh" />
-          </button>
-
-          <Link href="/0" className="symbol-button" aria-label="Open profile">
-            <AppIcon name="profile" />
-          </Link>
-        </div>
-      </header>
-
-      <section className="identity-panel panel">
-        <div className="identity-inline">
-          <AvatarDot seed={currentUser.avatarSeed} />
-
-          <div className="identity-stack">
-            <span>{currentUser.numericHandle}</span>
-            <span>{formatNumberWorldTimestamp(currentUser.createdAt)}</span>
+      <section className="timeline-shell panel">
+        <header className="world-header timeline-header">
+          <div className="timeline-title-stack">
+            <Link href="/" className="brand-mark">
+              7:77
+            </Link>
+            <span className="timeline-subcode">
+              {padNumericValue(rootPosts.length)}
+            </span>
           </div>
-        </div>
+
+          <span className="mini-code">{currentUser.numericHandle}</span>
+        </header>
 
         <Composer
+          avatarSeed={currentUser.avatarSeed}
           submitIcon="send"
           onSubmit={(content) => createPost(content)}
           disabled={isMutating}
         />
+
+        <section className="post-list timeline-list">
+          {rootPosts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              detailHref={`/${post.id}`}
+              {...selectRelayState(snapshot, post.id, currentUser.id)}
+              onToggleRelay={() => void toggleRelay(post.id)}
+            />
+          ))}
+        </section>
       </section>
 
-      <section className="post-list">
-        {rootPosts.map((post) => (
-          <PostCard key={post.id} post={post} detailHref={`/${post.id}`} />
-        ))}
-      </section>
+      <WorldRail user={currentUser} stats={profileStats} />
     </main>
   );
 }

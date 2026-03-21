@@ -1,4 +1,4 @@
-import type { AppSnapshot, Post, User } from "@/domain/models";
+import type { AppSnapshot, Post, Relay, User } from "@/domain/models";
 import type { AppRepository } from "@/repositories/interfaces";
 import {
   buildUserId,
@@ -107,6 +107,41 @@ export class Seven77AppService {
     await this.repository.save(nextSnapshot);
     return nextSnapshot;
   }
+
+  async toggleRelay(userId: string, postId: string): Promise<AppSnapshot> {
+    const snapshot = await this.repository.load();
+    const user = snapshot.users.find((candidate) => candidate.id === userId);
+    const post = snapshot.posts.find((candidate) => candidate.id === postId);
+
+    if (!user) {
+      throw new Error("Missing session user.");
+    }
+
+    if (!post) {
+      throw new Error("Relay target does not exist.");
+    }
+
+    const existingRelay = snapshot.relays.find(
+      (relay) => relay.userId === userId && relay.postId === postId,
+    );
+
+    const nextSnapshot: AppSnapshot = existingRelay
+      ? {
+          ...snapshot,
+          relays: snapshot.relays.filter((relay) => relay.id !== existingRelay.id),
+        }
+      : {
+          ...snapshot,
+          relays: [
+            buildRelayRecord(snapshot, user, postId),
+            ...snapshot.relays,
+          ],
+          nextRelaySerial: snapshot.nextRelaySerial + 1,
+        };
+
+    await this.repository.save(nextSnapshot);
+    return nextSnapshot;
+  }
 }
 
 function buildPostRecord(
@@ -129,6 +164,16 @@ function buildPostRecord(
     parentPostId: parentPost?.id,
     rootPostId,
     depth,
+  };
+}
+
+function buildRelayRecord(snapshot: AppSnapshot, user: User, postId: string): Relay {
+  return {
+    id: String(snapshot.nextRelaySerial),
+    userId: user.id,
+    userHandle: user.numericHandle,
+    postId,
+    createdAt: new Date().toISOString(),
   };
 }
 
